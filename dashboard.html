@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>KeyVault Dashboard</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0b1425;
+    color: white;
+}
+
+header {
+    background: #111e33;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #293b55;
+}
+
+.logo {
+    color: #60a5fa;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.home {
+    color: white;
+    text-decoration: none;
+    background: #293b55;
+    padding: 10px 15px;
+    border-radius: 8px;
+}
+
+.container {
+    max-width: 800px;
+    margin: auto;
+    padding: 20px;
+}
+
+h1 {
+    font-size: 26px;
+}
+
+.subtitle {
+    color: #94a3b8;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin: 25px 0;
+}
+
+.card, .panel {
+    background: #17253b;
+    border: 1px solid #293b55;
+    padding: 20px;
+    border-radius: 15px;
+}
+
+.panel {
+    margin-bottom: 20px;
+}
+
+.number {
+    color: #60a5fa;
+    font-size: 30px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+label {
+    display: block;
+    margin: 15px 0 8px;
+    color: #cbd5e1;
+}
+
+input {
+    width: 100%;
+    padding: 15px;
+    background: #0b1425;
+    border: 1px solid #3b4d65;
+    border-radius: 8px;
+    color: white;
+    font-size: 16px;
+}
+
+.buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+button {
+    padding: 15px;
+    border: none;
+    border-radius: 9px;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.set { background: #2563eb; }
+.get { background: #047857; }
+.delete { background: #b91c1c; }
+.list { background: #475569; }
+
+#message {
+    color: #93c5fd;
+    margin-top: 20px;
+    overflow-wrap: anywhere;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #293b55;
+    overflow-wrap: anywhere;
+}
+
+th {
+    color: #60a5fa;
+    background: #111e33;
+}
+
+footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    padding: 25px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">KeyVault</div>
+    <a class="home" href="index.html">Home</a>
+</header>
+
+<div class="container">
+
+<h1>Database Dashboard</h1>
+
+<p class="subtitle">
+    Manage your key-value records
+</p>
+
+<div class="stats">
+
+    <div class="card">
+        Total Records
+        <div class="number" id="count">0</div>
+    </div>
+
+    <div class="card">
+        Backend Status
+        <div class="number" id="status"
+        style="font-size:20px;">
+            Checking...
+        </div>
+    </div>
+
+</div>
+
+<div class="panel">
+
+<h2>Manage Records</h2>
+
+<label for="key">Enter Key</label>
+<input id="key" placeholder="e.g. Name">
+
+<label for="value">Enter Value</label>
+<input id="value" placeholder="e.g. Alishba">
+
+<div class="buttons">
+
+<button class="set" onclick="setRecord()">
+    + SET
+</button>
+
+<button class="get" onclick="getRecord()">
+    GET
+</button>
+
+<button class="delete" onclick="deleteRecord()">
+    DELETE
+</button>
+
+<button class="list" onclick="listRecords()">
+    LIST
+</button>
+
+</div>
+
+<p id="message">Ready to manage records.</p>
+
+</div>
+
+<div class="panel">
+
+<h2>Stored Records</h2>
+
+<div class="table-wrapper">
+
+<table>
+
+<thead>
+<tr>
+    <th>No.</th>
+    <th>Key</th>
+    <th>Value</th>
+</tr>
+</thead>
+
+<tbody id="records"></tbody>
+
+</table>
+
+</div>
+</div>
+</div>
+
+<footer>
+    KeyVault | P48 Mini Key-Value Database
+    <br><br>
+    Developed by Alishba Raza
+</footer>
+
+<script src="keyvault.js"></script><script src="browser-db.js"></script><script>
+
+const keyInput = document.getElementById("key");
+const valueInput = document.getElementById("value");
+
+function showMessage(text) {
+    document.getElementById("message")
+    .textContent = text;
+}
+
+function setStatus(online) {
+    const status = document.getElementById("status");
+
+    status.textContent = online ? "Online" : "Offline";
+    status.style.color = online ? "#4ade80" : "#f87171";
+}
+
+async function request(path, options = {}) {
+    try {
+        const response = await fetch(path, {
+            cache: "no-store",
+            ...options
+        });
+
+        const text = await response.text();
+
+        if (response.status >= 500) {
+            throw new Error(text);
+        }
+
+        setStatus(true);
+
+        return { ok: response.ok, text: text };
+
+    } catch (error) {
+        setStatus(false);
+        showMessage("Server error: " + error.message);
+        return null;
+    }
+}
+
+async function setRecord() {
+
+    const key = keyInput.value.trim();
+    const value = valueInput.value.trim();
+
+    if (!key || !value) {
+        showMessage("Enter both key and value!");
+        return;
+    }
+
+    const result = await request("/set", {
+        method: "POST",
+        body: new URLSearchParams({key, value})
+    });
+
+    if (result) {
+        showMessage(result.text);
+
+        if (result.ok)
+            await listRecords(false);
+    }
+}
+
+async function getRecord() {
+
+    const key = keyInput.value.trim();
+
+    if (!key) {
+        showMessage("Enter a key!");
+        return;
+    }
+
+    const result = await request(
+        "/get?key=" + encodeURIComponent(key)
+    );
+
+    if (result) {
+
+        if (result.ok) {
+            valueInput.value = result.text;
+            showMessage("Value: " + result.text);
+        } else {
+            showMessage(result.text);
+        }
+    }
+}
+
+async function deleteRecord() {
+
+    const key = keyInput.value.trim();
+
+    if (!key) {
+        showMessage("Enter a key to delete!");
+        return;
+    }
+
+    if (!confirm("Delete this record?"))
+        return;
+
+    const result = await request("/delete", {
+        method: "POST",
+        body: new URLSearchParams({key})
+    });
+
+    if (result) {
+        showMessage(result.text);
+
+        if (result.ok) {
+            keyInput.value = "";
+            valueInput.value = "";
+            await listRecords(false);
+        }
+    }
+}
+
+async function listRecords(notify = true) {
+
+    const result = await request("/list");
+
+    if (!result || !result.ok)
+        return;
+
+    const table = document.getElementById("records");
+
+    table.textContent = "";
+
+    const lines = result.text.split("\n");
+
+    let total = 0;
+
+    for (let i = 0; i + 1 < lines.length; i += 2) {
+
+        const row = table.insertRow();
+
+        total++;
+
+        row.insertCell().textContent = total;
+        row.insertCell().textContent = lines[i];
+        row.insertCell().textContent = lines[i + 1];
+    }
+
+    document.getElementById("count")
+    .textContent = total;
+
+    if (notify) {
+        showMessage(total === 0
+            ? "Database is empty!"
+            : "All records displayed.");
+    }
+}
+
+listRecords(false);
+
+</script>
+
+</body>
+</html>
