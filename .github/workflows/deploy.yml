@@ -27,7 +27,7 @@ jobs:
             -sMODULARIZE=1 \
             -sEXPORT_NAME=createKeyVault \
             -o dist/keyvault.js
-          cp index.html dashboard.html browser-db.js dist/
+          cp index.html dashboard.html browser-db.js export-list.js dist/
 
       - uses: actions/upload-pages-artifact@v3
         with:
